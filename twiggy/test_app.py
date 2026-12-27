@@ -1,4 +1,4 @@
-import os,unittest,json
+import os,unittest,json,io
 os.environ["DB"]=":memory:"
 import app,data
 class Data(unittest.TestCase):
@@ -66,4 +66,20 @@ class Orders(unittest.TestCase):
         t2=app.signup({"diet":"veg","city":"Bengaluru","budget":500},True)
         u2=app.q("select uid from tokens where hash=?",app.h(t2))[0][0]
         self.assertEqual(app.list_orders(u2)["orders"],[])
+class Wsgi(unittest.TestCase):
+    def request(self,path,method="GET",body=b""):
+        result={}
+        environ={"PATH_INFO":path,"REQUEST_METHOD":method,"CONTENT_LENGTH":str(len(body)),
+                 "wsgi.input":io.BytesIO(body)}
+        payload=b"".join(app.wsgi_application(environ,lambda status,headers:result.update(status=status,headers=headers)))
+        return result,payload
+    def test_homepage_is_served_by_wsgi_entrypoint(self):
+        response,body=self.request("/")
+        self.assertTrue(response["status"].startswith("200"))
+        self.assertIn(b"Twiggy Genie",body)
+    def test_eval_token_is_available_through_wsgi_entrypoint(self):
+        body=json.dumps({"diet":"veg","city":"Bengaluru","allergens":[],"budget":500}).encode()
+        response,payload=self.request("/api/eval/token","POST",body)
+        self.assertTrue(response["status"].startswith("200"))
+        self.assertTrue(json.loads(payload)["token"])
 if __name__=="__main__":unittest.main()
