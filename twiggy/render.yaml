@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: twiggy-genie
+    runtime: docker
+    plan: free
+    envVars:
+      - key: DB
+        value: /data/twiggy.db
+      - key: LLM_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: LLM_MODEL
+        value: openai/gpt-oss-120b
+      - key: LLM_API_KEY
+        sync: false   # set this in the Render dashboard; never commit it
